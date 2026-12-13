@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#10233f">
 <title>Caisse P2P</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <style>
 :root{--ink:#10233f;--bg:#f3f5f8;--card:#fff;--fg:#10233f;--mute:#5d6b82;--line:#dfe4ec;--act:#1d5bd8;--up:#08775a;--down:#b42318;--warnbg:#fdeceb;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--ink:#14294a;--bg:#0a111e;--card:#111b2d;--fg:#e8eef8;--mute:#93a1b9;--line:#24334d;--act:#4c84f0;--up:#3fd0a3;--down:#ff8a80;--warnbg:#361a1c;color-scheme:dark}}
@@ -49,6 +50,8 @@ li:first-child{border:0;padding-top:0}
 li>div:first-child{min-width:0;overflow-wrap:anywhere}
 li small{display:block;color:var(--mute)}
 .end{text-align:right;font-weight:500}
+.auth input[type=email],.auth input[type=password],.pay input[type=text]{font:500 16px "IBM Plex Sans",sans-serif;width:100%;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:12px}
+.num{font:600 28px "IBM Plex Sans Condensed",sans-serif}
 .end button{display:block;margin-left:auto;padding:2px 0;color:var(--mute);font-size:12px}
 </style>
 </head>
@@ -60,7 +63,28 @@ li small{display:block;color:var(--mute)}
   <div class="sub">Cours de référence d'un USDT. Ce n'est pas le prix P2P.</div>
   <div class="sub live off" id="status">Connexion au cours</div>
 </div></header>
-<main class="wrap">
+<main class="wrap auth" id="auth">
+  <form class="panel" id="af">
+    <h2>7 jours d'essai gratuit, puis 5 000 FCFA par mois</h2>
+    <label>Email<input type="email" id="mail" autocomplete="email" required></label>
+    <label>Mot de passe (6 caractères minimum)<input type="password" id="pw" minlength="6" autocomplete="current-password" required></label>
+    <div class="alert" id="amsg" role="alert" hidden></div>
+    <button class="go" id="login">Se connecter</button>
+    <button type="button" class="line" id="signup">Créer un compte</button>
+  </form>
+</main>
+<main class="wrap" id="app" hidden>
+  <div class="row"><span id="plan"></span><span><button type="button" class="line" id="out">Se déconnecter</button></span></div>
+  <section class="panel pay" id="pay" hidden>
+    <h2>Ton accès est terminé</h2>
+    <div>Envoie <strong>5 000 FCFA</strong> par Mixx by Yas (ex-TMoney) au</div>
+    <div class="num">93 97 99 21</div>
+    <div class="mute">Nom affiché : OUMAROU MAÏGA MAHMOUDOU</div>
+    <label>Référence de ton paiement<input type="text" id="pref" maxlength="60"></label>
+    <button type="button" class="go" id="psend">J'ai payé</button>
+    <div id="pmsg" class="mute">Ton compte est activé pour 30 jours après vérification.</div>
+    <button type="button" class="line" id="recheck">Vérifier mon accès</button>
+  </section>
   <section class="panel">
     <div><div class="mute">Bénéfice réalisé aujourd'hui</div><div class="big" id="profit"></div></div>
     <div class="row"><span>Stock</span><span id="stock"></span></div>
@@ -68,7 +92,7 @@ li small{display:block;color:var(--mute)}
     <div class="row"><span>Valeur du stock au cours actuel</span><span id="value"></span></div>
     <div class="row"><span>Gain ou perte latente</span><span id="latent"></span></div>
   </section>
-  <section><h2>Nouvelle transaction</h2>
+  <section id="new"><h2>Nouvelle transaction</h2>
   <form class="panel" id="f" autocomplete="off">
     <div class="seg"><button type="button" id="bs" aria-pressed="true">Vente</button><button type="button" id="bb" aria-pressed="false">Achat</button></div>
     <div class="two">
@@ -88,10 +112,12 @@ li small{display:block;color:var(--mute)}
   <section><h2>Historique</h2><div class="panel"><ul id="list"></ul><button type="button" class="line" id="csv">Exporter en CSV</button></div></section>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='caisse-p2p-v2',NAME={XOF:'FCFA',GHS:'GHS',NGN:'NGN'};
+const $=id=>document.getElementById(id),KEY='caisse-p2p-cur',
+  db=window.supabase&&window.supabase.createClient('https://cisjqzslmxyqvjhvupxp.supabase.co','sb_publishable_7DrUERHXBPYyStvqKoCgEA_QoGYgXEa'),NAME={XOF:'FCFA',GHS:'GHS',NGN:'NGN'};
 let state={cur:'XOF',tx:[]},rates=null,at=0,type='sell';
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.tx))state=s}catch(e){}
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){show('Sauvegarde impossible sur ce navigateur. Exporte tes données.')}};
+try{const c=localStorage.getItem(KEY);if(NAME[c])state.cur=c}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,state.cur)}catch(e){}};
+let active=false;
 const num=(n,d=2)=>n.toLocaleString('fr-FR',{maximumFractionDigits:d});
 const money=n=>num(n,state.cur==='XOF'?0:2)+' '+NAME[state.cur];
 const signed=n=>(n>0?'+':'')+money(n);
@@ -125,9 +151,11 @@ function render(){const tx=book(),c=calc(tx);
   tx.map((t,i)=>[t,c.gains[i]]).reverse().forEach(([t,g])=>{const li=document.createElement('li'),a=document.createElement('div'),b=document.createElement('div'),s=document.createElement('small'),v=document.createElement('span'),x=document.createElement('button');
     a.textContent=(t.type==='buy'?'Achat de ':'Vente de ')+num(t.qty,6)+' USDT à '+num(t.price);s.textContent='Réf. '+t.ref+', le '+t.day.split('-').reverse().join('/');a.append(s);
     b.className='end';paint(v,g||0,g===null?money(t.qty*t.price+t.fee):signed(g));x.type='button';x.textContent='Supprimer';
-    x.onclick=()=>{if(x.textContent==='Supprimer'){x.textContent='Confirmer la suppression';return}
+    x.hidden=!active;x.onclick=async()=>{if(x.textContent==='Supprimer'){x.textContent='Confirmer la suppression';return}
       const next=state.tx.filter(u=>u!==t);if(!calc(next.filter(u=>u.cur===state.cur)).ok)return show('Suppression impossible : des ventes dépendent de cet achat.');
-      state.tx=next;store();show('');render();check()};
+      const{data,error}=await db.from('transactions').delete().eq('id',t.id).select();
+      if(error||!data.length){show('Suppression refusée. Vérifie ta connexion et ton accès.');return}
+      state.tx=state.tx.filter(u=>u.id!==t.id);show('');render();check()};
     b.append(v,x);li.append(a,b);$('list').append(li)});
   if(!tx.length){const li=document.createElement('li');li.className='mute';li.textContent='Aucune transaction. Commence par enregistrer un achat d\'USDT.';$('list').append(li)}
   live()}
@@ -140,14 +168,43 @@ async function load(){try{const res=await fetch('https://api.coinbase.com/v2/exc
 $('bs').onclick=()=>setType('sell');$('bb').onclick=()=>setType('buy');
 $('ref').oninput=check;$('qty').oninput=$('price').oninput=live;
 $('cur').onchange=()=>{state.cur=$('cur').value;store();$('f').reset();check();render()};
-$('f').onsubmit=e=>{e.preventDefault();const t={cur:state.cur,type,qty:+$('qty').value,price:+$('price').value,fee:+$('fee').value||0,ref:$('ref').value.trim(),day:today()};
+$('f').onsubmit=async e=>{e.preventDefault();if($('save').disabled)return;const t={cur:state.cur,type,qty:+$('qty').value,price:+$('price').value,fee:+$('fee').value||0,ref:$('ref').value.trim(),day:today()};
   if(dup())return check();if(!norm(t.ref))return show('Écris la référence du paiement.');
   if(type==='sell'&&!$('ok').checked)return show('Vérifie ton solde, puis coche la case.');
   if(!calc([...book(),t]).ok)return show('Stock insuffisant. Enregistre d\'abord ton achat d\'USDT.');
-  state.tx.push(t);show('');$('f').reset();store();render()};
+  $('save').disabled=true;
+  const{data,error}=await db.from('transactions').insert(t).select().single();$('save').disabled=false;
+  if(error)return show(error.code==='23505'?'Référence déjà utilisée. Ne libère rien avant d\'avoir vérifié.':'Non enregistré. Vérifie ta connexion et ton accès.');
+  state.tx.push(data);show('');$('f').reset();render()};
+let user=null;
+const asay=m=>{$('amsg').textContent=m;$('amsg').hidden=!m};
+async function open(session){user=session&&session.user;$('auth').hidden=!!user;$('app').hidden=!user;
+  if(!user){state.tx=[];render();return}
+  const a=await db.from('abonnements').select('*').single();
+  let all=[],from=0,r;
+  do{r=await db.from('transactions').select('*').order('id').range(from,from+999);if(r.error)break;all=all.concat(r.data);from+=1000}while(r.data.length===1000);
+  if(a.error||r.error){active=false;$('plan').textContent='Chargement impossible. Vérifie ta connexion et recharge la page.';$('new').hidden=true;$('pay').hidden=true;state.tx=[];render();return}
+  state.tx=all.map(t=>({...t,qty:+t.qty,price:+t.price,fee:+t.fee}));
+  const paid=a.data.paye_jusqu_au,end=Math.max(Date.parse(a.data.fin_essai),paid?Date.parse(paid):0);
+  active=end>Date.now();$('new').hidden=!active;$('pay').hidden=active;
+  $('plan').textContent=active?(paid?'Abonnement':'Essai gratuit')+' jusqu\'au '+new Date(end).toLocaleDateString('fr-FR'):'Accès terminé';
+  render()}
+async function sign(method){if(!$('af').reportValidity())return;asay('');
+  const{data,error}=await db.auth[method]({email:$('mail').value.trim(),password:$('pw').value});
+  if(error)return asay(method==='signUp'?'Compte non créé. Cet email est peut-être déjà utilisé.':'Connexion refusée. Vérifie ton email et ton mot de passe.');
+  if(!data.session)return asay('Compte en attente de confirmation. Contacte le vendeur de l\'application.');
+  $('pw').value='';open(data.session)}
+$('af').onsubmit=e=>{e.preventDefault();sign('signInWithPassword')};
+$('signup').onclick=()=>sign('signUp');
+$('out').onclick=async()=>{await db.auth.signOut();open(null)};
+$('psend').onclick=async()=>{const reference=$('pref').value.trim();if(reference.length<3){$('pmsg').textContent='Écris la référence reçue par SMS.';return}
+  $('psend').disabled=true;const{error}=await db.from('paiements').insert({reference});$('psend').disabled=false;
+  $('pmsg').textContent=error?'Envoi impossible. Réessaie.':'Référence envoyée. Reviens après vérification.'};
+$('recheck').onclick=async()=>open((await db.auth.getSession()).data.session);
 $('csv').onclick=()=>{const rows=[['date','type','devise','quantite','prix','frais','reference'],...state.tx.map(t=>[t.day,t.type==='buy'?'achat':'vente',t.cur,t.qty,t.price,t.fee,t.ref])];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")+'"').join(';')).join('\n')],{type:'text/csv'}));a.download='caisse-p2p.csv';a.click()};
-render();load();setInterval(load,15000);setInterval(live,1000);
+render();load();if(db)db.auth.getSession().then(r=>open(r.data.session));else{asay('Service indisponible. Vérifie ta connexion et recharge la page.');$('login').disabled=$('signup').disabled=true}
+setInterval(load,15000);setInterval(live,1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 </script>
 </body>
