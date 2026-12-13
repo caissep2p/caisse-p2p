@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#10233f">
+<title>Caisse P2P</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#10233f;--bg:#f3f5f8;--card:#fff;--fg:#10233f;--mute:#5d6b82;--line:#dfe4ec;--act:#1d5bd8;--up:#08775a;--down:#b42318;--warnbg:#fdeceb;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--ink:#14294a;--bg:#0a111e;--card:#111b2d;--fg:#e8eef8;--mute:#93a1b9;--line:#24334d;--act:#4c84f0;--up:#3fd0a3;--down:#ff8a80;--warnbg:#361a1c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.wrap{max-width:520px;margin:auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+header{background:var(--ink);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 0 22px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:17px;font-weight:600;margin:0}
+header select{font:500 14px "IBM Plex Sans",sans-serif;background:transparent;color:#fff;border:1px solid #ffffff40;border-radius:8px;padding:7px 10px}
+header option{color:#000}
+.rate{font:600 clamp(38px,12vw,52px)/1.1 "IBM Plex Sans Condensed",sans-serif;margin-top:20px;overflow-wrap:anywhere}
+.sub{color:#b9c7de;font-size:13px}
+.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#3fd0a3;margin-right:7px}
+.live.off::before{background:#ffb020}
+main{display:grid;gap:20px;padding-block:18px calc(32px + env(safe-area-inset-bottom))}
+h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;min-width:0}
+.big{font:600 34px "IBM Plex Sans Condensed",sans-serif;overflow-wrap:anywhere}
+.row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:10px}
+.row span:first-child,label,.mute{color:var(--mute)}
+.row span:last-child{text-align:right;font-weight:500}
+.up{color:var(--up)}.down{color:var(--down)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:grid;gap:5px;font-size:13px;min-width:0}
+input[type=text],input[type=number]{font:500 16px "IBM Plex Sans",sans-serif;width:100%;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:12px}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:9px;padding:3px}
+button{font:500 14px "IBM Plex Sans",sans-serif;background:transparent;color:var(--fg);border:0;border-radius:7px;padding:10px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.go{background:var(--act);color:#fff;font-size:16px;padding:14px}
+.go:disabled{opacity:.4}
+.line{border:1px solid var(--line)}
+.check{display:flex;gap:10px;align-items:flex-start;color:var(--fg)}
+.alert{background:var(--warnbg);color:var(--down);border-radius:8px;padding:11px;font-weight:500}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+li:first-child{border:0;padding-top:0}
+li>div:first-child{min-width:0;overflow-wrap:anywhere}
+li small{display:block;color:var(--mute)}
+.end{text-align:right;font-weight:500}
+.end button{display:block;margin-left:auto;padding:2px 0;color:var(--mute);font-size:12px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>Caisse P2P</h1>
+    <select id="cur" aria-label="Devise"><option value="XOF">FCFA</option><option value="GHS">Cedi (GHS)</option><option value="NGN">Naira (NGN)</option></select></div>
+  <div class="rate" id="rate">…</div>
+  <div class="sub">Cours de référence d'un USDT. Ce n'est pas le prix P2P.</div>
+  <div class="sub live off" id="status">Connexion au cours</div>
+</div></header>
+<main class="wrap">
+  <section class="panel">
+    <div><div class="mute">Bénéfice réalisé aujourd'hui</div><div class="big" id="profit"></div></div>
+    <div class="row"><span>Stock</span><span id="stock"></span></div>
+    <div class="row"><span>Coût moyen d'un USDT</span><span id="avg"></span></div>
+    <div class="row"><span>Valeur du stock au cours actuel</span><span id="value"></span></div>
+    <div class="row"><span>Gain ou perte latente</span><span id="latent"></span></div>
+  </section>
+  <section><h2>Nouvelle transaction</h2>
+  <form class="panel" id="f" autocomplete="off">
+    <div class="seg"><button type="button" id="bs" aria-pressed="true">Vente</button><button type="button" id="bb" aria-pressed="false">Achat</button></div>
+    <div class="two">
+      <label>Quantité (USDT)<input type="number" id="qty" min="0.000001" step="any" inputmode="decimal" required></label>
+      <label><span id="pl"></span><input type="number" id="price" min="0.000001" step="any" inputmode="decimal" required></label>
+    </div>
+    <div class="row"><span>Total</span><span id="total">—</span></div>
+    <div class="row"><span>Écart avec le cours</span><span id="gap">—</span></div>
+    <div class="two">
+      <label><span id="fl"></span><input type="number" id="fee" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+      <label>Référence du paiement<input type="text" id="ref" required></label>
+    </div>
+    <label class="check" id="okl"><input type="checkbox" id="ok"> J'ai vu l'argent sur mon propre solde</label>
+    <div class="alert" id="msg" role="alert" hidden></div>
+    <button class="go" id="save">Enregistrer la vente</button>
+  </form></section>
+  <section><h2>Historique</h2><div class="panel"><ul id="list"></ul><button type="button" class="line" id="csv">Exporter en CSV</button></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='caisse-p2p-v2',NAME={XOF:'FCFA',GHS:'GHS',NGN:'NGN'};
+let state={cur:'XOF',tx:[]},rates=null,at=0,type='sell';
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.tx))state=s}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){show('Sauvegarde impossible sur ce navigateur. Exporte tes données.')}};
+const num=(n,d=2)=>n.toLocaleString('fr-FR',{maximumFractionDigits:d});
+const money=n=>num(n,state.cur==='XOF'?0:2)+' '+NAME[state.cur];
+const signed=n=>(n>0?'+':'')+money(n);
+const today=()=>new Date().toLocaleDateString('fr-CA');
+const norm=r=>r.replace(/\s+/g,'').toUpperCase();
+const rate=()=>rates?+rates[state.cur]:0;
+const fresh=()=>rate()&&Date.now()-at<120000;
+const book=()=>state.tx.filter(t=>t.cur===state.cur);
+function calc(tx){let q=0,avg=0,day=0,ok=true;const gains=tx.map(t=>{
+  if(t.type==='buy'){avg=(q*avg+t.qty*t.price+t.fee)/(q+t.qty);q+=t.qty;return null}
+  if(t.qty>q+1e-9)ok=false;const g=(t.price-avg)*t.qty-t.fee;q=Math.max(0,q-t.qty);if(t.day===today())day+=g;return g});
+  return{q,avg,day,ok,gains}}
+function paint(el,n,text){el.textContent=text;el.className=el.className.replace(/ ?(up|down)\b/g,'')+(n>0?' up':n<0?' down':'')}
+function live(){const c=calc(book()),r=rate();
+  $('rate').textContent=r?money(r).replace(/^/,''):'—';
+  if(r)$('rate').textContent=num(r,state.cur==='XOF'?2:3)+' '+NAME[state.cur];
+  const age=Math.round((Date.now()-at)/1000);
+  $('status').textContent=!r?'Cours indisponible. Vérifie ta connexion.':fresh()?'En direct, actualisé il y a '+age+' s':'Cours ancien ('+Math.round(age/60)+' min). Ne t\'y fie pas.';
+  $('status').classList.toggle('off',!fresh());
+  $('value').textContent=r&&c.q?money(c.q*r):'—';
+  paint($('latent'),r&&c.q?(r-c.avg)*c.q:0,r&&c.q?signed((r-c.avg)*c.q):'—');
+  const q=+$('qty').value,p=+$('price').value;
+  $('total').textContent=q&&p?money(q*p):'—';
+  $('gap').textContent=p&&r?num((p/r-1)*100)+' %':'—'}
+function render(){const tx=book(),c=calc(tx);
+  $('cur').value=state.cur;
+  paint($('profit'),c.day,signed(c.day));
+  $('stock').textContent=num(c.q,6)+' USDT';$('avg').textContent=c.q?num(c.avg)+' '+NAME[state.cur]:'—';
+  $('pl').textContent='Prix d\'un USDT ('+NAME[state.cur]+')';$('fl').textContent='Frais ('+NAME[state.cur]+')';
+  $('list').textContent='';
+  tx.map((t,i)=>[t,c.gains[i]]).reverse().forEach(([t,g])=>{const li=document.createElement('li'),a=document.createElement('div'),b=document.createElement('div'),s=document.createElement('small'),v=document.createElement('span'),x=document.createElement('button');
+    a.textContent=(t.type==='buy'?'Achat de ':'Vente de ')+num(t.qty,6)+' USDT à '+num(t.price);s.textContent='Réf. '+t.ref+', le '+t.day.split('-').reverse().join('/');a.append(s);
+    b.className='end';paint(v,g||0,g===null?money(t.qty*t.price+t.fee):signed(g));x.type='button';x.textContent='Supprimer';
+    x.onclick=()=>{if(x.textContent==='Supprimer'){x.textContent='Confirmer la suppression';return}
+      const next=state.tx.filter(u=>u!==t);if(!calc(next.filter(u=>u.cur===state.cur)).ok)return show('Suppression impossible : des ventes dépendent de cet achat.');
+      state.tx=next;store();show('');render();check()};
+    b.append(v,x);li.append(a,b);$('list').append(li)});
+  if(!tx.length){const li=document.createElement('li');li.className='mute';li.textContent='Aucune transaction. Commence par enregistrer un achat d\'USDT.';$('list').append(li)}
+  live()}
+function show(m){$('msg').textContent=m;$('msg').hidden=!m}
+const dup=()=>{const r=norm($('ref').value);return r&&state.tx.find(t=>norm(t.ref)===r)};
+function check(){const d=dup();show(d?'Référence déjà utilisée le '+d.day.split('-').reverse().join('/')+'. Ne libère rien avant d\'avoir vérifié.':'');$('save').disabled=!!d}
+function setType(t){type=t;$('bs').setAttribute('aria-pressed',t==='sell');$('bb').setAttribute('aria-pressed',t==='buy');$('okl').hidden=t==='buy';$('save').textContent=t==='sell'?'Enregistrer la vente':'Enregistrer l\'achat'}
+async function load(){try{const res=await fetch('https://api.coinbase.com/v2/exchange-rates?currency=USDT',{cache:'no-store'});
+  if(!res.ok)throw 0;const j=await res.json();if(!(+j.data.rates.XOF>0))throw 0;rates=j.data.rates;at=Date.now()}catch(e){}live()}
+$('bs').onclick=()=>setType('sell');$('bb').onclick=()=>setType('buy');
+$('ref').oninput=check;$('qty').oninput=$('price').oninput=live;
+$('cur').onchange=()=>{state.cur=$('cur').value;store();$('f').reset();check();render()};
+$('f').onsubmit=e=>{e.preventDefault();const t={cur:state.cur,type,qty:+$('qty').value,price:+$('price').value,fee:+$('fee').value||0,ref:$('ref').value.trim(),day:today()};
+  if(dup())return check();if(!norm(t.ref))return show('Écris la référence du paiement.');
+  if(type==='sell'&&!$('ok').checked)return show('Vérifie ton solde, puis coche la case.');
+  if(!calc([...book(),t]).ok)return show('Stock insuffisant. Enregistre d\'abord ton achat d\'USDT.');
+  state.tx.push(t);show('');$('f').reset();store();render()};
+$('csv').onclick=()=>{const rows=[['date','type','devise','quantite','prix','frais','reference'],...state.tx.map(t=>[t.day,t.type==='buy'?'achat':'vente',t.cur,t.qty,t.price,t.fee,t.ref])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")+'"').join(';')).join('\n')],{type:'text/csv'}));a.download='caisse-p2p.csv';a.click()};
+render();load();setInterval(load,15000);setInterval(live,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+</script>
+</body>
+</html>
