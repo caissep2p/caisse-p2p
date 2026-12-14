@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#008080">
+<meta name="format-detection" content="telephone=no,email=no,address=no">
 <title>Caisse P2P</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -18,7 +19,7 @@ body{background:var(--bg);color:var(--fg);font:600 15px/1.45 Figtree,system-ui,s
 header{background:linear-gradient(var(--top),var(--bg));padding-top:calc(env(safe-area-inset-top) + 14px);padding-bottom:12px}
 header .wrap{display:flex;align-items:center;gap:12px}
 .av{width:46px;height:46px;border-radius:50%;background:var(--t);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
-.who{flex:1;min-width:0}.who b{display:block;font-size:17px;font-weight:800}.who span{display:block;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who{flex:1;min-width:0}.who b{display:block;font-size:17px;font-weight:800;white-space:nowrap}.who span{display:block;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .round{width:44px;height:44px;border-radius:50%;background:var(--td);color:var(--t);border:0;display:grid;place-items:center;cursor:pointer;flex:none}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 main{padding-top:6px;padding-bottom:calc(120px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
