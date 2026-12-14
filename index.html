@@ -10,7 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <style>
 :root{--t:#008080;--td:#e0ecec;--bg:#fff;--card:#f3f4f6;--fg:#000;--mute:#5f6876;--line:#e5e7eb;--nav:#fff;--top:#e0ecec;--up:#007a55;--down:#c22b22;--warn:#fdeceb;color-scheme:light}
-:root[data-theme=dark]{--td:#002e2e;--bg:#000;--card:#17191a;--fg:#fff;--mute:#a3abb8;--line:#2a2d2f;--nav:#141617;--top:#062624;--up:#35d0a0;--down:#ff8a80;--warn:#34191a;color-scheme:dark}
+:root[data-theme=dark]{--td:#002e2e;--bg:#000;--card:#17191a;--fg:#fff;--mute:#a3abb8;--line:#2a2d2f;--nav:#141617;--top:#002e2e;--up:#35d0a0;--down:#ff8a80;--warn:#34191a;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font:600 15px/1.45 Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
@@ -65,6 +65,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .num{font-size:30px;font-weight:800}
 .live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--up);margin-right:7px}
 .live.off::before{background:#e89b00}
+header{border-bottom:1px solid transparent}.hero{background:radial-gradient(120% 80% at 100% 0,#00808038,transparent 60%),var(--card)}
+.hero .big{letter-spacing:-.02em}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav);border-top:1px solid var(--line);border-radius:26px 26px 0 0;padding:10px max(8px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 nav>div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;text-align:center}
 nav button{background:none;border:0;color:var(--mute);font:700 11px Figtree,sans-serif;display:grid;justify-items:center;gap:4px}
@@ -93,7 +95,7 @@ nav .fab span{width:64px;height:64px;margin-top:-34px;border-radius:50%;backgrou
 
 <main class="wrap" id="app" hidden>
   <section class="view" data-v="home">
-    <div class="card">
+    <div class="card hero">
       <div class="head"><span class="mute">Stock total</span><button type="button" class="round" id="eye" aria-label="Masquer les montants"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg></button></div>
       <div class="big" id="stock"></div>
       <div class="row"><span>Valeur au cours actuel</span><span id="value"></span></div>
@@ -186,7 +188,7 @@ nav .fab span{width:64px;height:64px;margin-top:-34px;border-radius:50%;backgrou
       <div class="tile"><span>En essai gratuit</span><b id="ae"></b></div>
       <div class="tile"><span>Accès expiré</span><b id="ax"></b></div>
       <div class="tile"><span>Nouveaux aujourd'hui</span><b id="an1"></b></div>
-      <div class="tile"><span>Nouveaux sur 7 jours</span><b id="an7"></b></div>
+      <div class="tile"><span>Nouveaux cette semaine</span><b id="an7"></b></div>
     </div>
     <div class="card"><div class="row"><span>Ont déjà payé</span><span id="ap"></span></div><div class="row"><span>Revenu mensuel estimé</span><span id="ar"></span></div></div>
     <div class="alert" id="adm" role="alert" hidden></div>
@@ -293,7 +295,7 @@ async function load(){try{const res=await fetch('https://api.coinbase.com/v2/exc
   if(!res.ok)throw 0;const j=await res.json();if(!(+j.data.rates.XOF>0))throw 0;rates=j.data.rates;at=Date.now()}catch(e){}live()}
 all('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 all('[data-t]').forEach(b=>b.onclick=()=>{setType(b.dataset.t);go('trade')});
-$('eye').onclick=()=>{hidden=!hidden;put('p2p-hide',hidden?'1':'0');render()};
+$('eye').onclick=()=>{hidden=!hidden;$('eye').style.opacity=hidden?.55:1;put('p2p-hide',hidden?'1':'0');render()};
 $('bs').onclick=()=>setType('sell');$('bb').onclick=()=>setType('buy');
 $('ref').oninput=check;$('qty').oninput=$('price').oninput=live;$('q').oninput=history;
 $('cu').oninput=()=>{$('cf').value=rate()&&$('cu').value?(+$('cu').value*rate()).toFixed(2):''};
@@ -309,7 +311,7 @@ $('f').onsubmit=async e=>{e.preventDefault();if($('save').disabled)return;
   state.tx.push(data);show('');$('f').reset();render();go('home')};
 $('csv').onclick=()=>{const out=[['date','type','devise','quantite','prix','frais','reference'],...filtered().map(({t})=>[t.day,t.type==='buy'?'achat':'vente',t.cur,t.qty,t.price,t.fee,t.ref])];
   const a=el('a');a.href=URL.createObjectURL(new Blob(['﻿'+out.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")+'"').join(';')).join('\n')],{type:'text/csv'}));a.download='caisse-p2p.csv';a.click()};
-$('share').onclick=async()=>{const url=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:'Caisse P2P',url});else{await navigator.clipboard.writeText(url);$('share').textContent='Lien copié'}}catch(e){}};
+$('share').onclick=async()=>{const url=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:'Caisse P2P',text:"Calcule ton bénéfice P2P en USDT. 7 jours d'essai gratuit.",url});else{await navigator.clipboard.writeText(url);$('share').textContent='Lien copié'}}catch(e){}};
 const asay=m=>{$('amsg').textContent=m;$('amsg').hidden=!m};
 async function admin(){const say=m=>{$('adm').textContent=m;$('adm').hidden=!m};
   const{data:d,error}=await db.rpc('stats_admin');if(error)return say('Statistiques indisponibles. Vérifie ta connexion.');say('');
