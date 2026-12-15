@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#008080">
+<meta name="format-detection" content="telephone=no,email=no,address=no">
+<title>Caisse P2P</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<style>
+:root{--t:#008080;--td:#e0ecec;--bg:#fff;--card:#f3f4f6;--fg:#000;--mute:#5f6876;--line:#e5e7eb;--nav:#fff;--top:#e0ecec;--up:#007a55;--down:#c22b22;--warn:#fdeceb;color-scheme:light}
+:root[data-theme=dark]{--td:#002e2e;--bg:#000;--card:#17191a;--fg:#fff;--mute:#a3abb8;--line:#2a2d2f;--nav:#141617;--top:#002e2e;--up:#35d0a0;--down:#ff8a80;--warn:#34191a;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:600 15px/1.45 Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:520px;margin:auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+header{background:linear-gradient(var(--top),var(--bg));padding-top:calc(env(safe-area-inset-top) + 14px);padding-bottom:12px}
+header .wrap{display:flex;align-items:center;gap:12px}
+.av{width:46px;height:46px;border-radius:50%;background:var(--t);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.who{flex:1;min-width:0}.who b{display:block;font-size:17px;font-weight:800;white-space:nowrap}.who span{display:block;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.round{width:44px;height:44px;border-radius:50%;background:var(--td);color:var(--t);border:0;display:grid;place-items:center;cursor:pointer;flex:none}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+main{padding-top:6px;padding-bottom:calc(120px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.view{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+h2{font-size:19px;font-weight:800}
+.big{font-size:clamp(32px,10vw,44px);font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.big small{font-size:18px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mute{color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.actions button{background:none;border:0;color:var(--fg);font:700 12px Figtree,sans-serif;display:grid;justify-items:center;gap:8px;cursor:pointer}
+.actions .round{width:58px;height:58px}
+.row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:12px}
+.row span:first-child{color:var(--mute)}.row span:last-child{text-align:right;font-weight:800}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;min-width:0}
+.tile span{display:block;color:var(--mute);font-size:13px}.tile b{font-size:19px;font-weight:800;overflow-wrap:anywhere}
+label{display:grid;gap:6px;font-size:13px;color:var(--mute);font-weight:700;min-width:0}
+input:not([type=checkbox]),select{font:700 16px Figtree,sans-serif;width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:14px}
+button{font:800 15px Figtree,sans-serif;cursor:pointer}
+.go{background:var(--t);color:#fff;border:0;border-radius:14px;padding:16px;font-size:16px}
+.go:disabled{opacity:.4}
+.line{background:none;color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:14px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--t);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:16px;padding:4px;gap:4px}
+.seg button{background:none;border:0;color:var(--mute);border-radius:12px;padding:12px}
+.seg button[aria-pressed=true]{background:var(--t);color:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.chips button{white-space:nowrap;background:var(--card);border:1px solid var(--line);color:var(--fg);border-radius:99px;padding:10px 16px;font-size:13px}
+.chips button[aria-pressed=true]{background:var(--t);border-color:var(--t);color:#fff}
+.check{display:flex;gap:10px;align-items:center;color:var(--fg);font-size:14px}.check input{width:22px;height:22px;accent-color:var(--t);flex:none}
+.alert{background:var(--warn);color:var(--down);border-radius:14px;padding:13px;font-weight:800}
+.op{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.op:first-child{border:0}
+.op .round{width:40px;height:40px}
+.op>div{flex:1;min-width:0;overflow-wrap:anywhere}.op small{display:block;color:var(--mute);font-size:12px}
+.op .end{flex:none;text-align:right;font-weight:800;max-width:45%}
+.op .end button{display:block;margin-left:auto;background:none;border:0;color:var(--mute);font-size:12px;padding:2px 0}
+.day{font-weight:800;color:var(--mute);font-size:13px;padding-top:6px}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:150px;align-items:end;text-align:center}
+.bars div{display:grid;grid-template-rows:1fr auto;height:100%;gap:6px;font-size:11px;color:var(--mute)}
+.bars i{align-self:end;background:var(--t);border-radius:8px 8px 3px 3px;min-height:3px}.bars i.neg{background:var(--down)}
+.num{font-size:30px;font-weight:800}
+.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--up);margin-right:7px}
+.live.off::before{background:#e89b00}
+header{border-bottom:1px solid transparent}.hero{background:radial-gradient(120% 80% at 100% 0,#00808038,transparent 60%),var(--card)}
+.hero .big{letter-spacing:-.02em}
+.card>.row:first-child{border-top:0}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav);border-top:1px solid var(--line);border-radius:26px 26px 0 0;padding:10px max(8px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+nav>div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;text-align:center}
+nav button{background:none;border:0;color:var(--mute);font:700 11px Figtree,sans-serif;display:grid;justify-items:center;gap:4px}
+nav button[aria-current=page]{color:var(--t)}
+nav .fab span{width:64px;height:64px;margin-top:-34px;border-radius:50%;background:var(--t);color:#fff;border:6px solid var(--nav);display:grid;place-items:center;box-shadow:0 0 24px #00808055}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="av" id="av">P2P</div>
+  <div class="who"><b>Caisse P2P</b><span id="who">Ton bénéfice, chaque jour</span></div>
+  <button type="button" class="round" id="theme" aria-label="Changer de thème"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg></button>
+</div></header>
+
+<main class="wrap" id="auth">
+  <form class="card" id="af">
+    <h2>7 jours d'essai gratuit, puis 2 000 FCFA par mois</h2>
+    <div class="mute">Bénéfice calculé, cours en direct et alerte sur les références de paiement déjà utilisées.</div>
+    <label>Email<input type="email" id="mail" autocomplete="email" required></label>
+    <label>Mot de passe (6 caractères minimum)<input type="password" id="pw" minlength="6" autocomplete="current-password" required></label>
+    <div class="alert" id="amsg" role="alert" hidden></div>
+    <button class="go" id="login">Se connecter</button>
+    <button type="button" class="line" id="signup">Créer un compte</button>
+  </form>
+</main>
+
+<main class="wrap" id="app" hidden>
+  <section class="view" data-v="home">
+    <div class="card hero">
+      <div class="head"><span class="mute">Stock total</span><button type="button" class="round" id="eye" aria-label="Masquer les montants"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg></button></div>
+      <div class="big" id="stock"></div>
+      <div class="row"><span>Valeur au cours actuel</span><span id="value"></span></div>
+      <div class="actions">
+        <button type="button" data-t="buy"><span class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg></span>Achat</button>
+        <button type="button" data-t="sell"><span class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5M5 20h14"/></svg></span>Vente</button>
+        <button type="button" data-go="history"><span class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 103-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></span>Historique</button>
+        <button type="button" data-go="convert"><span class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13l-4-4M20 15H7l4 4"/></svg></span>Convertir</button>
+      </div>
+    </div>
+    <div class="card">
+      <span class="mute">Cours de référence d'un USDT (pas le prix P2P)</span>
+      <div class="big" id="rate">…</div>
+      <div class="mute live off" id="status">Connexion au cours</div>
+    </div>
+    <div class="two">
+      <div class="tile"><span>Bénéfice aujourd'hui</span><b id="pday"></b></div>
+      <div class="tile"><span>Bénéfice cette semaine</span><b id="pweek"></b></div>
+      <div class="tile"><span>Coût moyen d'un USDT</span><b id="avg"></b></div>
+      <div class="tile"><span>Gain ou perte latente</span><b id="latent"></b></div>
+    </div>
+    <div class="card"><div class="head"><h2>Dernières opérations</h2></div><div id="recent"></div></div>
+  </section>
+
+  <section class="view" data-v="trade" hidden>
+    <div class="card" id="pay" hidden>
+      <h2>Ton accès est terminé</h2>
+      <div>Envoie <b>2 000 FCFA</b> par Mixx by Yas (ex-TMoney) au</div>
+      <div class="num">93 97 99 21</div>
+      <div class="mute">Nom affiché : OUMAROU MAÏGA MAHMOUDOU</div>
+      <label>Référence de la transaction (dans le SMS de confirmation)<input type="text" id="pref" maxlength="60"></label>
+      <button type="button" class="go" id="psend">J'ai payé</button>
+      <div id="pmsg" class="mute">Ton compte est activé pour 30 jours après vérification.</div>
+      <button type="button" class="line" id="recheck">Vérifier mon accès</button>
+    </div>
+    <form class="card" id="f" autocomplete="off">
+      <div class="seg"><button type="button" id="bs" aria-pressed="true">Vente</button><button type="button" id="bb" aria-pressed="false">Achat</button></div>
+      <div class="two">
+        <label>Quantité (USDT)<input type="number" id="qty" min="0.000001" step="any" inputmode="decimal" required></label>
+        <label><span id="pl"></span><input type="number" id="price" min="0.000001" step="any" inputmode="decimal" required></label>
+      </div>
+      <div class="row"><span>Total</span><span id="total">—</span></div>
+      <div class="row"><span>Écart avec le cours</span><span id="gap">—</span></div>
+      <div class="two">
+        <label><span id="fl"></span><input type="number" id="fee" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+        <label>Référence du paiement<input type="text" id="ref" required></label>
+      </div>
+      <label class="check" id="okl"><input type="checkbox" id="ok"> J'ai vu l'argent sur mon propre solde</label>
+      <div class="alert" id="msg" role="alert" hidden></div>
+      <button class="go" id="save">Enregistrer la vente</button>
+    </form>
+  </section>
+
+  <section class="view" data-v="history" hidden>
+    <div class="chips" id="periods"></div>
+    <div class="chips" id="types"></div>
+    <input type="search" id="q" placeholder="Chercher une référence" aria-label="Chercher une référence">
+    <div class="two">
+      <div class="tile"><span>Bénéfice</span><b id="hp"></b></div>
+      <div class="tile"><span>Opérations</span><b id="hn"></b></div>
+      <div class="tile"><span>USDT achetés</span><b id="hb"></b></div>
+      <div class="tile"><span>USDT vendus</span><b id="hs"></b></div>
+    </div>
+    <div class="alert" id="hmsg" role="alert" hidden></div>
+    <div class="card"><div id="list"></div><button type="button" class="line" id="csv">Exporter cette période (CSV)</button></div>
+  </section>
+
+  <section class="view" data-v="stats" hidden>
+    <div class="card"><h2>Bénéfice des 7 derniers jours</h2><div class="bars" id="bars"></div></div>
+    <div class="card"><h2>Comparaison</h2>
+      <div class="row"><span>Cette semaine</span><span id="s1"></span></div>
+      <div class="row"><span>Semaine dernière</span><span id="s2"></span></div>
+      <div class="row"><span>Ce mois</span><span id="s3"></span></div>
+      <div class="row"><span>Mois dernier</span><span id="s4"></span></div>
+      <div class="row"><span>Meilleur jour</span><span id="s5"></span></div>
+    </div>
+  </section>
+
+  <section class="view" data-v="convert" hidden>
+    <div class="card"><h2>Convertisseur au cours de référence</h2>
+      <label>USDT<input type="number" id="cu" inputmode="decimal" step="any"></label>
+      <label><span id="cl"></span><input type="number" id="cf" inputmode="decimal" step="any"></label>
+    </div>
+  </section>
+
+  <section class="view" data-v="admin" hidden>
+    <div class="two">
+      <div class="tile"><span>Inscrits</span><b id="ai"></b></div>
+      <div class="tile"><span>Abonnés actifs</span><b id="aa"></b></div>
+      <div class="tile"><span>En essai gratuit</span><b id="ae"></b></div>
+      <div class="tile"><span>Accès expiré</span><b id="ax"></b></div>
+      <div class="tile"><span>Nouveaux aujourd'hui</span><b id="an1"></b></div>
+      <div class="tile"><span>Nouveaux cette semaine</span><b id="an7"></b></div>
+    </div>
+    <div class="card"><div class="row" style="border-top:0;padding-top:0"><span>Ont déjà payé</span><span id="ap"></span></div><div class="row"><span>Revenu mensuel estimé</span><span id="ar"></span></div></div>
+    <div class="alert" id="adm" role="alert" hidden></div>
+    <div class="card"><h2>Valider un paiement</h2><div class="mute">Recopie la référence du SMS Mixx by Yas et le montant reçu. Le compte est activé 30 jours seulement si un client a envoyé cette même référence.</div>
+      <label>Référence du SMS<input type="text" id="vref" maxlength="60" autocomplete="off" autocapitalize="characters"></label>
+      <label>Montant reçu (FCFA)<input type="number" id="vmont" inputmode="numeric" min="0"></label>
+      <button type="button" class="go" id="vgo">Valider le paiement</button><div id="vmsg" class="mute"></div></div>
+    <div class="card"><h2>Demandes en attente</h2><div class="mute">Références envoyées par les clients. Elles ne sont activées que par la validation ci-dessus.</div><div id="apay"></div></div>
+    <div class="card"><h2>Derniers inscrits</h2><div id="ausers"></div></div>
+    <button type="button" class="line" id="arefresh">Actualiser</button>
+  </section>
+
+  <section class="view" data-v="profile" hidden>
+    <button type="button" class="go" id="abtn" data-go="admin" hidden>Tableau de bord admin</button>
+    <div class="card"><h2>Mon abonnement</h2><div id="plan"></div></div>
+    <div class="card"><label>Devise<select id="cur"><option value="XOF">FCFA</option><option value="GHS">Cedi (GHS)</option><option value="NGN">Naira (NGN)</option></select></label>
+      <button type="button" class="line" id="share">Partager l'application</button>
+      <button type="button" class="line" id="out">Se déconnecter</button></div>
+  </section>
+</main>
+
+<nav id="nav" hidden><div>
+  <button type="button" data-go="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Accueil</button>
+  <button type="button" data-go="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 103-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>Historique</button>
+  <button type="button" class="fab" data-go="trade"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16m0 0l-4-4m4 4l4-4M17 20V4m0 0l-4 4m4-4l4 4"/></svg></span>Achat/Vente</button>
+  <button type="button" data-go="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10M12 21V3M19 21v-7"/></svg>Bilan</button>
+  <button type="button" data-go="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 00-16 0M12 11a4 4 0 100-8 4 4 0 000 8z"/></svg>Profil</button>
+</div></nav>
+<script>
+const $=id=>document.getElementById(id),all=s=>document.querySelectorAll(s),KEY='caisse-p2p-cur',
+  db=window.supabase&&window.supabase.createClient('https://cisjqzslmxyqvjhvupxp.supabase.co','sb_publishable_7DrUERHXBPYyStvqKoCgEA_QoGYgXEa'),NAME={XOF:'FCFA',GHS:'GHS',NGN:'NGN'},
+  SWAPI="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 4v16m0 0l-4-4m4 4l4-4M17 20V4m0 0l-4 4m4-4l4 4\"/></svg>",INI="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 4v12m0 0l-5-5m5 5l5-5M5 20h14\"/></svg>",OUTI="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 16V4m0 0L7 9m5-5l5 5M5 20h14\"/></svg>";
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let state={cur:NAME[get(KEY)]?get(KEY):'XOF',tx:[]},rates=null,at=0,type='sell',active=false,user=null,period='today',kind='all',hidden=get('p2p-hide')==='1';
+const dark=matchMedia('(prefers-color-scheme: dark)');
+const theme=()=>{const t=get('p2p-theme')||(dark.matches?'dark':'light');document.documentElement.dataset.theme=t;return t};
+theme();$('theme').onclick=()=>{const t=theme()==='dark'?'light':'dark';put('p2p-theme',t);document.documentElement.dataset.theme=t};
+const num=(n,d=2)=>n.toLocaleString('fr-FR',{maximumFractionDigits:d});
+const money=n=>hidden?'••••':num(n,state.cur==='XOF'?0:2)+' '+NAME[state.cur];
+const signed=n=>(n>0&&!hidden?'+':'')+money(n);
+const iso=d=>d.toLocaleDateString('fr-CA');
+const shift=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>shift(0),fr=d=>d.split('-').reverse().join('/');
+function range(p){const n=new Date(),w=(n.getDay()+6)%7,y=n.getFullYear(),m=n.getMonth();
+  return{today:[shift(0),shift(0)],yesterday:[shift(-1),shift(-1)],week:[shift(-w),shift(0)],lastweek:[shift(-w-7),shift(-w-1)],
+    month:[iso(new Date(y,m,1)),shift(0)],lastmonth:[iso(new Date(y,m-1,1)),iso(new Date(y,m,0))],all:['0000','9999']}[p]}
+const PERIODS=[['today',"Aujourd'hui"],['yesterday','Hier'],['week','Cette semaine'],['lastweek','Semaine dernière'],['month','Ce mois'],['lastmonth','Mois dernier'],['all','Tout']];
+const norm=r=>r.replace(/\s+/g,'').toUpperCase();
+const rate=()=>rates?+rates[state.cur]:0,fresh=()=>rate()&&Date.now()-at<120000;
+const book=()=>state.tx.filter(t=>t.cur===state.cur);
+function calc(tx){let q=0,avg=0,ok=true;const gains=tx.map(t=>{
+  if(t.type==='buy'){avg=(q*avg+t.qty*t.price+t.fee)/(q+t.qty);q+=t.qty;return null}
+  if(t.qty>q+1e-9)ok=false;const g=(t.price-avg)*t.qty-t.fee;q=Math.max(0,q-t.qty);return g});
+  return{q,avg,ok,gains}}
+const rows=()=>{const tx=book(),c=calc(tx);return tx.map((t,i)=>({t,g:c.gains[i]}))};
+const within=(list,p)=>{const[a,b]=range(p);return list.filter(x=>x.t.day>=a&&x.t.day<=b)};
+const sum=list=>list.reduce((s,x)=>s+(x.g||0),0);
+function paint(el,n,text){el.textContent=text;el.classList.remove('up','down');if(n>0)el.classList.add('up');if(n<0)el.classList.add('down')}
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+function opRow({t,g},canDelete){const r=el('div','op'),ic=el('span','round'),a=el('div'),b=el('div','end'),v=el('span');
+  ic.innerHTML=t.type==='buy'?INI:OUTI;
+  a.textContent=(t.type==='buy'?'Achat ':'Vente ')+num(t.qty,6)+' USDT';a.append(el('small','',num(t.price)+' '+NAME[t.cur]+' · '+fr(t.day)+' · Réf. '+t.ref));
+  paint(v,g||0,g===null?money(t.qty*t.price+t.fee):signed(g));b.append(v);
+  if(canDelete&&active){const x=el('button','','Supprimer');x.type='button';x.onclick=async()=>{
+    if(x.textContent==='Supprimer'){x.textContent='Confirmer';return}
+    const say=m=>{$('hmsg').textContent=m;$('hmsg').hidden=!m};
+    if(!calc(book().filter(u=>u.id!==t.id)).ok)return say('Suppression impossible : des ventes dépendent de cet achat.');
+    const{data,error}=await db.from('transactions').delete().eq('id',t.id).select();
+    if(error||!data.length)return say('Suppression refusée. Vérifie ta connexion et ton accès.');
+    state.tx=state.tx.filter(u=>u.id!==t.id);say('');render();check()};b.append(x)}
+  r.append(ic,a,b);return r}
+function filtered(){const q=norm($('q').value);return within(rows(),period).filter(x=>(kind==='all'||x.t.type===kind)&&(!q||norm(x.t.ref).includes(q)))}
+function history(){const f=filtered(),p=sum(f),vol=k=>num(f.filter(x=>x.t.type===k).reduce((s,x)=>s+x.t.qty,0),6);
+  paint($('hp'),p,signed(p));$('hn').textContent=f.length;$('hb').textContent=vol('buy');$('hs').textContent=vol('sell');
+  $('list').textContent='';let day='';
+  f.slice().reverse().sort((a,b)=>b.t.day.localeCompare(a.t.day)).forEach(x=>{if(x.t.day!==day){day=x.t.day;$('list').append(el('div','day',day===today()?"Aujourd'hui":day===shift(-1)?'Hier':fr(day)))}$('list').append(opRow(x,true))});
+  if(!f.length)$('list').append(el('div','mute','Aucune opération sur cette période.'))}
+function chips(id,list,current,pick){$(id).textContent='';list.forEach(([k,label])=>{const b=el('button','',label);b.type='button';b.setAttribute('aria-pressed',k===current);b.onclick=()=>{pick(k);filters();history()};$(id).append(b)})}
+function filters(){chips('periods',PERIODS,period,k=>period=k);chips('types',[['all','Tout'],['buy','Achats'],['sell','Ventes']],kind,k=>kind=k)}
+function live(){const c=calc(book()),r=rate(),age=Math.round((Date.now()-at)/1000);
+  $('rate').textContent=r?num(r,state.cur==='XOF'?2:3)+' '+NAME[state.cur]:'—';
+  $('status').textContent=!r?'Cours indisponible. Vérifie ta connexion.':fresh()?'En direct, actualisé il y a '+age+' s':'Cours ancien ('+Math.round(age/60)+" min). Ne t'y fie pas.";
+  $('status').classList.toggle('off',!fresh());
+  $('value').textContent=r?money(c.q*r):'—';
+  paint($('latent'),r&&c.q?(r-c.avg)*c.q:0,r&&c.q?signed((r-c.avg)*c.q):'—');
+  const q=+$('qty').value,p=+$('price').value;
+  $('total').textContent=q&&p?money(q*p):'—';$('gap').textContent=p&&r?num((p/r-1)*100)+' %':'—'}
+function render(){const list=rows(),c=calc(book());
+  $('cur').value=state.cur;
+  $('stock').textContent=hidden?'••••':num(c.q,6)+' ';if(!hidden)$('stock').append(el('small','','USDT'));
+  $('avg').textContent=c.q?money(c.avg):'—';
+  [['pday','today'],['pweek','week'],['s1','week'],['s2','lastweek'],['s3','month'],['s4','lastmonth']].forEach(([id,p])=>{const v=sum(within(list,p));paint($(id),v,signed(v))});
+  $('pl').textContent="Prix d'un USDT ("+NAME[state.cur]+')';$('fl').textContent='Frais ('+NAME[state.cur]+')';$('cl').textContent=NAME[state.cur];
+  $('recent').textContent='';list.slice(-3).reverse().forEach(x=>$('recent').append(opRow(x,false)));
+  if(!list.length)$('recent').append(el('div','mute','Commence par enregistrer un achat d\'USDT.'));
+  const days=[-6,-5,-4,-3,-2,-1,0].map(n=>{const d=shift(n);return{d,v:sum(list.filter(x=>x.t.day===d))}}),max=Math.max(1,...days.map(x=>Math.abs(x.v)));
+  $('bars').textContent='';days.forEach(x=>{const col=el('div'),bar=el('i',x.v<0?'neg':'');bar.style.height=Math.abs(x.v)/max*100+'%';bar.title=fr(x.d)+' : '+signed(x.v);
+    col.append(bar,el('span','',new Date(x.d+'T12:00').toLocaleDateString('fr-FR',{weekday:'short'})));$('bars').append(col)});
+  const by={};list.forEach(x=>{if(x.g!==null)by[x.t.day]=(by[x.t.day]||0)+x.g});const best=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
+  $('s5').textContent=best?fr(best[0])+' : '+signed(best[1]):'—';
+  history();live()}
+function go(v){all('[data-v]').forEach(s=>s.hidden=s.dataset.v!==v);all('nav button').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
+function show(m){$('msg').textContent=m;$('msg').hidden=!m}
+const dup=()=>{const r=norm($('ref').value);return r&&state.tx.find(t=>norm(t.ref)===r)};
+function check(){const d=dup();show(d?'Référence déjà utilisée le '+fr(d.day)+". Ne libère rien avant d'avoir vérifié.":'');$('save').disabled=!!d}
+function setType(t){type=t;$('bs').setAttribute('aria-pressed',t==='sell');$('bb').setAttribute('aria-pressed',t==='buy');$('okl').hidden=t==='buy';$('save').textContent=t==='sell'?'Enregistrer la vente':"Enregistrer l'achat"}
+async function load(){try{const res=await fetch('https://api.coinbase.com/v2/exchange-rates?currency=USDT',{cache:'no-store'});
+  if(!res.ok)throw 0;const j=await res.json();if(!(+j.data.rates.XOF>0))throw 0;rates=j.data.rates;at=Date.now()}catch(e){}live()}
+all('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+all('[data-t]').forEach(b=>b.onclick=()=>{setType(b.dataset.t);go('trade')});
+$('eye').onclick=()=>{hidden=!hidden;$('eye').style.opacity=hidden?.55:1;put('p2p-hide',hidden?'1':'0');render()};
+$('bs').onclick=()=>setType('sell');$('bb').onclick=()=>setType('buy');
+$('ref').oninput=check;$('qty').oninput=$('price').oninput=live;$('q').oninput=history;
+$('cu').oninput=()=>{$('cf').value=rate()&&$('cu').value?(+$('cu').value*rate()).toFixed(2):''};
+$('cf').oninput=()=>{$('cu').value=rate()&&$('cf').value?(+$('cf').value/rate()).toFixed(2):''};
+$('cur').onchange=()=>{state.cur=$('cur').value;put(KEY,state.cur);$('f').reset();$('cu').value=$('cf').value='';check();render()};
+$('f').onsubmit=async e=>{e.preventDefault();if($('save').disabled)return;
+  const t={cur:state.cur,type,qty:+$('qty').value,price:+$('price').value,fee:+$('fee').value||0,ref:$('ref').value.trim(),day:today()};
+  if(dup())return check();if(!norm(t.ref))return show('Écris la référence du paiement.');
+  if(type==='sell'&&!$('ok').checked)return show('Vérifie ton solde, puis coche la case.');
+  if(!calc([...book(),t]).ok)return show("Stock insuffisant. Enregistre d'abord ton achat d'USDT.");
+  $('save').disabled=true;const{data,error}=await db.from('transactions').insert(t).select().single();$('save').disabled=false;
+  if(error)return show(error.code==='23505'?"Référence déjà utilisée. Ne libère rien avant d'avoir vérifié.":'Non enregistré. Vérifie ta connexion et ton accès.');
+  state.tx.push(data);show('');$('f').reset();render();go('home')};
+$('csv').onclick=()=>{const out=[['date','type','devise','quantite','prix','frais','reference'],...filtered().map(({t})=>[t.day,t.type==='buy'?'achat':'vente',t.cur,t.qty,t.price,t.fee,t.ref])];
+  const a=el('a');a.href=URL.createObjectURL(new Blob(['﻿'+out.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")+'"').join(';')).join('\n')],{type:'text/csv'}));a.download='caisse-p2p.csv';a.click()};
+$('share').onclick=async()=>{const url=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:'Caisse P2P',text:"Calcule ton bénéfice P2P en USDT. 7 jours d'essai gratuit.",url});else{await navigator.clipboard.writeText(url);$('share').textContent='Lien copié'}}catch(e){}};
+const asay=m=>{$('amsg').textContent=m;$('amsg').hidden=!m};
+async function admin(){const say=m=>{$('adm').textContent=m;$('adm').hidden=!m};
+  const{data:d,error}=await db.rpc('stats_admin');if(error)return say('Statistiques indisponibles. Vérifie ta connexion.');say('');
+  [['ai','inscrits'],['aa','abonnes'],['ae','essai'],['ax','expires'],['an1','nouveaux_jour'],['an7','nouveaux_7j'],['ap','ont_paye']].forEach(([i,k])=>$(i).textContent=d[k]);
+  $('ar').textContent=num(d.abonnes*2000,0)+' FCFA';
+  const line=(title,sub,right)=>{const r=el('div','op'),a=el('div');a.textContent=title;a.append(el('small','',sub));r.append(a);if(right)r.append(right);return r};
+  const day=x=>new Date(x).toLocaleDateString('fr-FR');
+  $('apay').textContent='';d.paiements.forEach(p=>$('apay').append(line(p.email,'Réf. '+p.reference+' · '+day(p.created_at))));
+  if(!d.paiements.length)$('apay').append(el('div','mute','Aucun paiement en attente.'));
+  $('ausers').textContent='';d.derniers.forEach(u=>$('ausers').append(line(u.email,'Inscrit le '+day(u.inscrit)+' · '+u.statut)))}
+$('vgo').onclick=async()=>{const ref=$('vref').value.trim(),montant=+$('vmont').value;if(ref.length<4||!(montant>0)){$('vmsg').textContent='Écris la référence et le montant.';return}
+  $('vgo').disabled=true;const{data,error}=await db.rpc('activer_par_reference',{ref,montant});$('vgo').disabled=false;
+  $('vmsg').textContent=error?'Erreur. Réessaie.':data;if(!error&&String(data).startsWith('Activé')){$('vref').value='';$('vmont').value='';admin()}};
+$('arefresh').onclick=admin;$('abtn').addEventListener('click',admin);
+async function enter(session){user=session&&session.user;$('auth').hidden=!!user;$('app').hidden=$('nav').hidden=!user;
+  $('who').textContent=user?user.email||'':'Ton bénéfice, chaque jour';$('av').textContent=user&&user.email?user.email.slice(0,2).toUpperCase():'P2P';
+  if(!user){$('abtn').hidden=true;['apay','ausers'].forEach(i=>$(i).textContent='');state.tx=[];render();return}
+  go('home');
+  const a=await db.from('abonnements').select('*').single();
+  let got=[],from=0,r;
+  do{r=await db.from('transactions').select('*').order('id').range(from,from+999);if(r.error)break;got=got.concat(r.data);from+=1000}while(r.data.length===1000);
+  if(a.error||r.error){active=false;$('plan').textContent=$('who').textContent='Chargement impossible. Recharge la page.';$('f').hidden=true;$('pay').hidden=true;state.tx=[];render();return}
+  state.tx=got.map(t=>({...t,qty:+t.qty,price:+t.price,fee:+t.fee}));
+  const paid=a.data.paye_jusqu_au,end=Math.max(Date.parse(a.data.fin_essai),paid?Date.parse(paid):0);
+  const boss=(await db.rpc('est_admin')).data===true;$('abtn').hidden=!boss;
+  active=boss||end>Date.now();$('f').hidden=!active;$('pay').hidden=active;
+  $('plan').textContent=active?(paid?'Abonnement actif':'Essai gratuit')+" jusqu'au "+new Date(end).toLocaleDateString('fr-FR'):'Accès terminé';
+  if(boss)$('plan').textContent='Administrateur : accès gratuit et illimité';
+  render();if(!active)go('trade')}
+async function sign(method){if(!$('af').reportValidity())return;asay('');
+  const{data,error}=await db.auth[method]({email:$('mail').value.trim(),password:$('pw').value});
+  if(error)return asay(method==='signUp'?'Compte non créé. Cet email est peut-être déjà utilisé.':'Connexion refusée. Vérifie ton email et ton mot de passe.');
+  if(!data.session)return asay("Compte en attente de confirmation. Contacte le vendeur de l'application.");
+  $('pw').value='';enter(data.session)}
+$('af').onsubmit=e=>{e.preventDefault();sign('signInWithPassword')};
+$('signup').onclick=()=>sign('signUp');
+$('out').onclick=async()=>{await db.auth.signOut();enter(null)};
+$('psend').onclick=async()=>{const reference=$('pref').value.trim();if(reference.length<3){$('pmsg').textContent='Écris la référence reçue par SMS.';return}
+  $('psend').disabled=true;const{error}=await db.from('paiements').insert({reference});$('psend').disabled=false;
+  $('pmsg').textContent=error?'Envoi impossible. Réessaie.':'Référence envoyée. Reviens après vérification.'};
+$('recheck').onclick=async()=>enter((await db.auth.getSession()).data.session);
+filters();render();load();
+if(db)db.auth.getSession().then(r=>enter(r.data.session));else{asay('Service indisponible. Recharge la page.');$('login').disabled=$('signup').disabled=true}
+setInterval(load,15000);setInterval(live,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();render()}});
+</script>
+</body>
+</html>
